@@ -10,9 +10,12 @@ image doesn't contain it, and the API imports modules that use this one.
     python -m app.registry sync             # descriptive fields; new editions as draft
     python -m app.registry sync --initial   # once, on empty tables: every edition active
     python -m app.registry activate <edition> --by <who>   # make it the one in force
+    python -m app.registry withdraw <edition> --by <who>   # pull it, for good
 
 `activate` is also the rollback: activate the previous edition again. It reads only the
 database, never the file, and changes status in one transaction (see `activate`).
+`withdraw` is the same shape (see `withdraw`); a withdrawn edition can't be activated
+again, and its rows are kept.
 
 Sync copies the file to the documents and document_editions tables, run as the owner.
 It never changes the status of an existing edition: status lives only in the database,
@@ -597,13 +600,87 @@ def activate(conn: psycopg.Connection, edition_id: str, *, activated_by: str) ->
 
 
 def document_statuses(conn: psycopg.Connection, edition_id: str) -> list[tuple]:
-    """(id, status, activated_by, activated_at) for every edition of edition_id's document."""
+    """(id, status, activated_by, activated_at, withdrawn_by, withdrawn_at) for every
+    edition of edition_id's document."""
     return conn.execute(
-        "SELECT id, status, activated_by, activated_at FROM document_editions "
+        "SELECT id, status, activated_by, activated_at, withdrawn_by, withdrawn_at "
+        "FROM document_editions "
         "WHERE document_id = (SELECT document_id FROM document_editions WHERE id = %s) "
         "ORDER BY id",
         (edition_id,),
     ).fetchall()
+
+
+# --- Withdraw: pulled on purpose ---------------------------------------------
+
+# Guarded by status as well as checked before: the UPDATE itself can only withdraw an edition
+# that was active or superseded, and `withdraw` checks it changed exactly one row.
+WITHDRAW_SQL = """
+    UPDATE document_editions
+    SET status = 'withdrawn', withdrawn_by = %s, withdrawn_at = now()
+    WHERE id = %s AND status IN ('active', 'superseded')
+    RETURNING id
+"""
+
+IN_FORCE_FOR_DOCUMENT_SQL = """
+    SELECT id FROM document_editions
+    WHERE document_id = (SELECT document_id FROM document_editions WHERE id = %s)
+      AND status = 'active'
+"""
+
+
+@dataclass(frozen=True)
+class Withdrawal:
+    edition_id: str
+    was: str  # its status before: active or superseded
+    in_force: str | None  # the document's edition in force afterwards; None: no edition
+
+
+def _check_can_withdraw(
+    conn: psycopg.Connection, edition_id: str, statuses: dict[str, str], withdrawn_by: str
+) -> str:
+    """Refuse what isn't a withdrawal, or would break the course tool; returns the status."""
+    if not withdrawn_by.strip():
+        raise RegistryError("--by is empty: a withdrawal records who made it. Nothing changed.")
+    if edition_id not in statuses:
+        raise RegistryError(f"no edition {edition_id!r} in document_editions. Nothing changed.")
+    status = statuses[edition_id]
+    if status == "withdrawn":
+        raise RegistryError(f"{edition_id!r} is already withdrawn. Nothing changed.")
+    if status == "draft":
+        # A draft never reached a student: there is nothing to pull.
+        raise RegistryError(f"{edition_id!r} is a draft, never in force. Nothing changed.")
+    holds_course_tables = conn.execute(
+        "SELECT course_tables FROM document_editions WHERE id = %s", (edition_id,)
+    ).fetchone()[0]
+    if status == "active" and holds_course_tables:
+        # query_courses would find no course at all. Activate the replacement instead.
+        raise RegistryError(
+            f"{edition_id!r} is the active edition holding the course tables: activate its "
+            "replacement instead. Nothing changed."
+        )
+    return status
+
+
+def withdraw(conn: psycopg.Connection, edition_id: str, *, withdrawn_by: str) -> Withdrawal:
+    """Pull `edition_id` for good, in one transaction, recording who and when.
+
+    Withdrawn editions are never searched, looked up, served by /editions or linked
+    (app/editions.py, app/sources.py), from the next request on. Its rows are kept, so
+    a citation's text stays explainable; deleting them is section 3.4's job, not this.
+    Withdrawing the active edition doesn't bring back a superseded one: that would be an
+    activation nobody asked for. The document is then out of every search, and the
+    command says so.
+    """
+    with conn.transaction():
+        statuses = dict(conn.execute(LOCK_DOCUMENT_EDITIONS_SQL, (edition_id,)).fetchall())
+        was = _check_can_withdraw(conn, edition_id, statuses, withdrawn_by)
+        changed = conn.execute(WITHDRAW_SQL, (withdrawn_by.strip(), edition_id)).fetchall()
+        if len(changed) != 1:
+            # Unreachable with the lock held; raising rolls the transaction back.
+            raise RegistryError(f"withdrawing {edition_id!r} changed {len(changed)} rows.")
+        in_force = conn.execute(IN_FORCE_FOR_DOCUMENT_SQL, (edition_id,)).fetchone()
+    return Withdrawal(edition_id, was, in_force[0] if in_force else None)
 
 
 def _run_activate(edition_id: str, activated_by: str) -> int:
@@ -616,13 +693,41 @@ def _run_activate(edition_id: str, activated_by: str) -> int:
     was = ", ".join(result.superseded) or "no edition"
     print(f"[registry] activated {result.edition_id} ({result.chunks} chunks, "
           f"{result.courses} courses); superseded: {was}")  # fmt: skip
-    # Proof read back from the table, not what the command meant to do.
-    for row_id, status, by, at in rows:
-        print(f"[registry]   {row_id}: {status}, activated by {by} at {at}")
+    _print_statuses(rows)
     if (result.edition_id, "active") not in {(r[0], r[1]) for r in rows}:
         print("[registry] FAILED: the edition isn't active after the update")
         return 1
     print("[registry] activate done")
+    return 0
+
+
+def _print_statuses(rows: list[tuple]) -> None:
+    # Proof read back from the table, not what the command meant to do.
+    for row_id, status, by, at, withdrawn_by, withdrawn_at in rows:
+        line = f"[registry]   {row_id}: {status}, activated by {by} at {at}"
+        if withdrawn_by is not None:
+            line += f", withdrawn by {withdrawn_by} at {withdrawn_at}"
+        print(line)
+
+
+def _run_withdraw(edition_id: str, withdrawn_by: str) -> int:
+    conn = get_owner_connection()
+    try:
+        result = withdraw(conn, edition_id, withdrawn_by=withdrawn_by)
+        rows = document_statuses(conn, edition_id)
+    finally:
+        conn.close()
+    print(f"[registry] withdrew {result.edition_id} (was {result.was})")
+    _print_statuses(rows)
+    if (result.edition_id, "withdrawn") not in {(r[0], r[1]) for r in rows}:
+        print("[registry] FAILED: the edition isn't withdrawn after the update")
+        return 1
+    if result.in_force is None:
+        print("[registry] WARNING: its document has NO edition in force now: it is out of "
+              "every search, lookup and source card until an edition is activated")  # fmt: skip
+    else:
+        print(f"[registry] its document's edition in force: {result.in_force}")
+    print("[registry] withdraw done")
     return 0
 
 
@@ -665,10 +770,19 @@ def main(argv: list[str] | None = None) -> int:
     activate_command.add_argument(
         "--by", required=True, help="Who is activating it, recorded as activated_by"
     )
+    withdraw_command = commands.add_parser(
+        "withdraw", help="Pull an active or superseded edition for good (rows are kept)"
+    )
+    withdraw_command.add_argument("edition", help="The edition id, as in document_editions")
+    withdraw_command.add_argument(
+        "--by", required=True, help="Who is withdrawing it, recorded as withdrawn_by"
+    )
     args = parser.parse_args(argv)
     try:
         if args.command == "activate":
             return _run_activate(args.edition, args.by)
+        if args.command == "withdraw":
+            return _run_withdraw(args.edition, args.by)
         return _run_sync(initial=args.initial)
     except RegistryError as e:
         print(f"[registry] refused: {e}")

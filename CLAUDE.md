@@ -700,6 +700,20 @@ After A2.5, on the dev database:
 
 If any of these fails: stop and report, don't adjust.
 
+Sub-step 1 done 2026-11-26, `python -m app.registry withdraw <edition> --by <who>`: in one transaction it locks the
+document's editions, checks, then sets `withdrawn`, `withdrawn_by` and `withdrawn_at` with an UPDATE guarded by status
+(active or superseded) that must change exactly one row. It refuses the decision's list (unknown, draft, already withdrawn,
+empty `--by`, the active course-tables edition; a superseded course-tables edition can go), each with "Nothing changed" and
+exit 1. Withdrawing the active edition doesn't bring back a superseded one; the CLI then prints a WARNING that the document has
+no edition in force. It prints the document's statuses read back from the table and fails if they don't show the withdrawal.
+The columns are last in the CREATE TABLE and added by `ADD COLUMN IF NOT EXISTS`: on the dev database (migrated twice) a fresh
+database has the same 21 columns in the same order, and the content fingerprint changed only on `document_editions`, whose rows
+without the two empty columns hash to the old value (`050f74b2...`). So a restore drill of a dump from before A2.5 differs on
+that one line (noted at the deploy). `tests/test_withdraw.py` (rule item 5): a withdrawn edition never surfaces in vector or
+keyword search, a course lookup, `/editions` or `/sources/{id}`; a failure after the update leaves everything as it was; every
+refusal leaves every edition's row unchanged. 19 mutations caught; three first survived (the UPDATE's status guard, the row
+count check and the CLI's read-back, all unreachable past the checks) and got tests that go past the checks, then were caught.
+
 ## A2.2 rule
 
 Set 2026-11-06 by Claude, with Youness's go-ahead on A2.2, before any A2.2 code, following the rule of recording a decision rule
@@ -750,8 +764,10 @@ Deployment (Azure VM, Docker Compose + Caddy): `deploy/DEPLOY.md`. Updates are a
 copy of HEAD to the VM, then `bash deploy/update.sh`; SSH by the DNS name (that's the host key in
 known_hosts).
 
-## Current status (2026-11-20)
+## Current status (2026-11-26)
 
+- **A2.5 is in progress**, see "A2.5 rule": sub-step 1 (`python -m app.registry withdraw`) is done; next, sub-step 2, the
+  prestigious document out of the registry file. Nothing is withdrawn on any database yet.
 - **A2.4 (registry-driven ingestion, dry run, scans, draft-only ingest, download hardening) is accepted (2026-11-20), not yet
   deployed: it deploys with A2.5**, see "A2.4 rule". `python -m app.ingestion.ingest <edition> --dry-run` checks an edition
   and gives a verdict; without `--dry-run` it writes a passing draft. One known retrieval miss is left to B3

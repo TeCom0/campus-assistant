@@ -566,7 +566,8 @@ CREATE TABLE document_editions (
   source_url TEXT NOT NULL, fallback_url TEXT, course_tables BOOLEAN NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('draft','active','superseded','withdrawn')),
   sha256 TEXT NOT NULL, parser_version TEXT NOT NULL, quality_report JSONB NOT NULL,
-  activated_by TEXT, activated_at TIMESTAMPTZ
+  activated_by TEXT, activated_at TIMESTAMPTZ,
+  withdrawn_by TEXT, withdrawn_at TIMESTAMPTZ  -- A2.5, `python -m app.registry withdraw`
 );
 -- At most one active edition per document, guaranteed by the database.
 CREATE UNIQUE INDEX one_active_edition ON document_editions (document_id) WHERE status = 'active';

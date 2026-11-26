@@ -87,8 +87,16 @@ CREATE TABLE IF NOT EXISTS document_editions (
     parser_version TEXT NOT NULL,
     quality_report JSONB NOT NULL,
     activated_by TEXT,
-    activated_at TIMESTAMPTZ
+    activated_at TIMESTAMPTZ,
+    withdrawn_by TEXT,
+    withdrawn_at TIMESTAMPTZ
 );
+
+-- A2.5: who withdrew an edition and when (`python -m app.registry withdraw`). Added
+-- here too, for a database made before A2.5; last in the CREATE TABLE above, so a
+-- fresh database and a converted one have the columns in the same order.
+ALTER TABLE document_editions ADD COLUMN IF NOT EXISTS withdrawn_by TEXT;
+ALTER TABLE document_editions ADD COLUMN IF NOT EXISTS withdrawn_at TIMESTAMPTZ;
 
 -- At most one active edition per document, guaranteed by the database. A partial
 -- index: only active rows take part, so a document can keep any number of others.
