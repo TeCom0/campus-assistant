@@ -727,7 +727,10 @@ use explicit settings or the catalog; the 2026-11-07 off-topic replay swaps that
 checks only those words differ; a new test keeps the page out of the file; plural wording keeps a test with a second page. Seen,
 not changed: a template a browser saved before the deploy has the old words, so `history.py` no longer recognises it and passes
 it to the model as an ordinary turn (harmless: one past refusal). The dev database still searches the page until sub-step 4
-withdraws it; `data/raw` and `data/processed` keep its local files (gitignored, not read).
+withdraws it; `data/raw` and `data/processed` keep its local files (gitignored, not read). The interface's passage count
+(`frontend/src/about.ts`, first screen and diagram, pinned to the README's diagram) is 1,157 now; sub-step 4 re-checks it
+against the new graduate edition. (The first push of this step left it at 1,161 and CI's `about.test.ts` failed: the frontend
+tests had run before the README edit. Fixed in the next commit.)
 
 ## A2.2 rule
 

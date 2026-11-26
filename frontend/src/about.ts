@@ -114,5 +114,6 @@ export const FAITHFULNESS_RUNS: Run[] = [
 
 // What ingestion stored, shown in the architecture diagram, with the README
 // text each count comes from.
-export const DATA_COUNTS = { passages: 1161, courses: 660, links: 526 };
-export const DATA_COUNTS_README = ["document_chunks<br/>1161 chunks", "660 courses, 526 links"];
+// Passages are what the registry's editions chunk to (A2.5 dropped the prestigious page's 4).
+export const DATA_COUNTS = { passages: 1157, courses: 660, links: 526 };
+export const DATA_COUNTS_README = ["document_chunks<br/>1157 chunks", "660 courses, 526 links"];
