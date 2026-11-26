@@ -17,7 +17,7 @@ RAW_DIR = REGISTRY_PATH.parent / "raw"
 
 # Today's document_chunks.source values. If an edition id changed, chunks and courses
 # would point at nothing.
-EDITION_IDS = {"academic_catalog_2024_2025", "graduate_scholarships", "prestigious_scholarships"}
+EDITION_IDS = {"academic_catalog_2024_2025", "graduate_scholarships"}
 
 VALID = """
 [[document]]
@@ -230,11 +230,13 @@ def test_the_real_files_links_and_titles_are_todays_exactly():
     assert graduate.fallback_url is None
     assert graduate.format == "html"
 
-    prestigious = by_id["prestigious_scholarships"]
-    assert prestigious.card_title == "Prestigious Scholarships (AUI website)"
-    assert prestigious.source_url == "https://aui.ma/prestigious-scholarship"
-    assert prestigious.fallback_url is None
-    assert prestigious.format == "html"
+
+def test_the_prestigious_scholarships_page_stays_out():
+    # A2.5 dropped it: it names individual students (docs/architecture.md, D5, AG-11).
+    # Its edition stays in the database, withdrawn; a fresh install must not build it.
+    registry = load_registry()
+    assert "prestigious_scholarships" not in {d.id for d in registry.documents}
+    assert all("prestigious" not in e.source_url for e in registry.editions)
 
 
 def test_the_catalog_carries_the_course_tables():

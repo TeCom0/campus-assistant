@@ -351,8 +351,8 @@ def test_the_command_reads_statuses_in_a_read_only_transaction(monkeypatch):
     monkeypatch.setattr(ingest, "previous_edition", spy)
     monkeypatch.setattr(ingest, "dry_run", lambda *a, **k: ingest.DryRun(a[1], None, [], []))
     monkeypatch.setattr(ingest, "_model_token_counter", lambda: COUNTER)
-    assert ingest.main(["prestigious_scholarships", "--dry-run"]) == 0
-    assert seen == ["prestigious_scholarships"]
+    assert ingest.main(["academic_catalog_2024_2025", "--dry-run"]) == 0
+    assert seen == ["academic_catalog_2024_2025"]
 
 
 # --- Today's editions (rule items 1 and 5) -------------------------------------------------
@@ -369,7 +369,8 @@ def test_todays_editions_chunk_byte_identically_and_only_lorem_ipsum_is_refused(
         verdicts[edition.id] = run
         lines += [json.dumps(asdict(c), ensure_ascii=False) + "\n" for c in run.chunks]
     assert lines == CHUNKS_PATH.read_text(encoding="utf-8").splitlines(keepends=True)
-    assert len(lines) == 1161
+    # 1,141 catalog + 16 graduate; A2.5 step 2 dropped the prestigious page's 4.
+    assert len(lines) == 1157
 
     refused = {
         edition_id: [c for c in run.checks if c.outcome not in ("pass", "reported")]

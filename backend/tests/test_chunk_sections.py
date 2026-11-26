@@ -112,7 +112,6 @@ def test_part_headings_set_the_level_and_reset_the_section():
 
 def test_web_pages_get_their_sources_level():
     assert assign_sections("graduate_scholarships", ["a", "b"])[0][0] == "graduate"
-    assert assign_sections("prestigious_scholarships", ["a", "b"])[0][0] == "general"
 
 
 def test_a_chunk_takes_the_section_of_its_first_line():

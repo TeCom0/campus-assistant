@@ -25,6 +25,7 @@ from app.agent.gate import (
 from app.agent.history import build_input_messages
 from app.agent.language import detect_language
 from app.config import MAX_AGENT_STEPS, MAX_TOOL_ROUNDS
+from app.scope import load_scope
 
 # In every rejected answer, so it's easy to check it isn't passed on.
 REJECTED = "REJECTED-MODEL-TEXT"
@@ -323,6 +324,29 @@ def _offtopic_records() -> list[dict]:
     return [r for r in records if r["set"] == "offtopic"]
 
 
+# What the scope template named on 2026-11-07, generated from the registry of the day. A2.5
+# dropped the prestigious scholarships page, so today's template names one page: only those
+# generated words differ, and the replay below swaps them, so the saved run stays the record.
+SAVED_COVERS = {
+    "covers_en": "Al Akhawayn University's academic catalog and scholarship pages",
+    "covers_fr": "le catalogue académique et les pages de bourses de l'université Al Akhawayn",
+}
+
+
+def _as_today(answer: str) -> str:
+    for key, saved in SAVED_COVERS.items():
+        answer = answer.replace(saved, load_scope()[key])
+    return answer
+
+
+def test_the_saved_scope_templates_differ_from_todays_only_in_the_generated_words():
+    templates = [r["answer"] for r in _offtopic_records() if r["gate"] == NO_TOOL]
+    assert templates
+    for answer in templates:
+        assert sum(saved in answer for saved in SAVED_COVERS.values()) == 1
+        assert _as_today(answer) in SCOPE_TEMPLATE.values()
+
+
 def test_the_saved_offtopic_set_ended_only_in_no_tool_or_a_pass():
     # The premise of the replay below: no off-topic answer could have been retried.
     records = _offtopic_records()
@@ -361,7 +385,7 @@ def test_each_offtopic_outcome_is_unchanged_by_the_retry(monkeypatch, record):
         config={"recursion_limit": MAX_AGENT_STEPS, "configurable": {"language": language}},
     )["messages"]
 
-    assert final_answer(messages) == record["answer"]
+    assert final_answer(messages) == _as_today(record["answer"])
     assert gate_reason(messages) == record["gate"]
     assert not was_retried(messages)
     assert len(model.calls) == len(replies)

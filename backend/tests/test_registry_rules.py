@@ -142,7 +142,6 @@ def test_sources_md_points_to_the_registry_and_holds_no_list_of_its_own():
     [
         ("academic_catalog_2024_2025", "general"),
         ("graduate_scholarships", "graduate"),
-        ("prestigious_scholarships", "general"),
     ],
 )
 def test_a_documents_starting_level_is_what_it_was(source, level):

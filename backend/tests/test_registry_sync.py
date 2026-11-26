@@ -88,7 +88,7 @@ def test_initial_copies_the_descriptive_fields_exactly(conn):
 def test_a_department_nobody_confirmed_is_null_not_a_placeholder(conn):
     sync(conn, load_registry(), initial=True)
     department = conn.execute(
-        "SELECT owning_department FROM documents WHERE id = 'prestigious_scholarships'"
+        "SELECT owning_department FROM documents WHERE id = 'graduate_scholarships'"
     ).fetchone()[0]
     assert department is None
 
@@ -272,9 +272,9 @@ def test_the_command_prints_proof_of_every_table(conn, monkeypatch, capfd):
     output = capfd.readouterr().out
     for table in COUNTED_TABLES:
         assert f"[registry] {table}: " in output
-    assert "[registry] documents: 3" in output
-    assert "[registry] document_editions: 3" in output
-    assert "{'active': 3}" in output
+    assert "[registry] documents: 2" in output
+    assert "[registry] document_editions: 2" in output
+    assert "{'active': 2}" in output
     assert "sync done" in output
 
 

@@ -271,8 +271,8 @@ def test_a_failure_part_way_leaves_the_edition_as_it_was(conn, tmp_path, monkeyp
 
 @needs_db
 def test_the_command_refuses_an_edition_in_force_before_embedding(monkeypatch):
-    # prestigious_scholarships is active once the registry is synced, and missing from an
-    # unsynced database: refused either way, before the model loads.
+    # The catalog is active once the registry is synced, and missing from an unsynced
+    # database: refused either way, before the model loads. (The dry run is a stub.)
     passing = Check("gates", "pass", "")
     monkeypatch.setattr(ingest, "dry_run", lambda *a, **k: DryRun(a[1], None, [passing], []))
     monkeypatch.setattr(ingest, "_model_token_counter", lambda: COUNTER)
@@ -282,7 +282,7 @@ def test_the_command_refuses_an_edition_in_force_before_embedding(monkeypatch):
 
     monkeypatch.setattr(ingest, "_embed", no_embedding)
     monkeypatch.setattr(ingest, "write_draft", no_embedding)
-    assert ingest.main(["prestigious_scholarships"]) == 1
+    assert ingest.main(["academic_catalog_2024_2025"]) == 1
 
 
 @needs_db
@@ -296,4 +296,4 @@ def test_a_dry_run_writes_nothing_even_when_it_passes(monkeypatch):
 
     monkeypatch.setattr(ingest, "_embed", no_write)
     monkeypatch.setattr(ingest, "write_draft", no_write)
-    assert ingest.main(["prestigious_scholarships", "--dry-run"]) == 0
+    assert ingest.main(["academic_catalog_2024_2025", "--dry-run"]) == 0

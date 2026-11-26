@@ -92,7 +92,7 @@ describe("the generated sentences", () => {
       expect(sentence.split(BUILT_IN_EDITION.label)).toHaveLength(2);
     }
     expect(withEdition(scope.about_documents, { label: "2025–2026", cardTitle: "" })).toBe(
-      "2025–2026 Academic Catalog and scholarship pages",
+      "2025–2026 Academic Catalog and scholarship page",
     );
   });
 });
@@ -104,10 +104,10 @@ describe("the interface", () => {
       "Answers are based on the Academic Catalog 2024–2025. Unofficial student project",
     );
     expect(await render(<EmptyState onAsk={() => {}} />)).toContain(
-      "An AI agent searches the public 2024–2025 Academic Catalog and AUI's scholarship pages, looks up",
+      "An AI agent searches the public 2024–2025 Academic Catalog and AUI's scholarship page, looks up",
     );
     const about = await render(<AboutPage />);
-    expect(about).toContain("search the 2024–2025 Academic Catalog and scholarship pages or to look up");
+    expect(about).toContain("search the 2024–2025 Academic Catalog and scholarship page or to look up");
     expect(about).toContain("One catalog edition, 2024–2025; newer editions exist.");
   });
 
@@ -115,10 +115,10 @@ describe("the interface", () => {
     stubApi(async () => served(SCHOLARSHIPS, NEWER));
     expect(await render(composer)).toContain("Answers are based on the Academic Catalog 2025–2026.");
     expect(await render(<EmptyState onAsk={() => {}} />)).toContain(
-      "searches the public 2025–2026 Academic Catalog and AUI's scholarship pages",
+      "searches the public 2025–2026 Academic Catalog and AUI's scholarship page",
     );
     const about = await render(<AboutPage />);
-    expect(about).toContain("search the 2025–2026 Academic Catalog and scholarship pages");
+    expect(about).toContain("search the 2025–2026 Academic Catalog and scholarship page");
     expect(about).toContain("One catalog edition, 2025–2026; newer editions exist.");
     expect(about).not.toContain("2024–2025");
   });

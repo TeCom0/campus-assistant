@@ -167,20 +167,15 @@ def test_the_real_file_gives_every_edition_todays_card_and_link(monkeypatch):
         for edition, pages in (
             (CATALOG, [120]),
             (GRADUATE, []),
-            ("prestigious_scholarships", []),
         )
     }
     assert cards[CATALOG]["title"] == "Academic Catalog 2024–2025"
     assert cards[CATALOG]["link"] == f"/sources/{CATALOG}?page=120"
     assert cards[GRADUATE]["title"] == "Graduate Scholarships (AUI website)"
     assert cards[GRADUATE]["link"] == f"/sources/{GRADUATE}"
-    assert cards["prestigious_scholarships"]["title"] == "Prestigious Scholarships (AUI website)"
     assert link_target(CATALOG, 120, known) == CATALOG_URL + "#page=120"
     assert link_target(GRADUATE, None, known) == GRADUATE_URL
-    assert (
-        link_target("prestigious_scholarships", None, known)
-        == "https://aui.ma/prestigious-scholarship"
-    )
+    assert set(known) == {CATALOG, GRADUATE}
 
 
 def test_reachability_is_checked_once_per_hour(monkeypatch):

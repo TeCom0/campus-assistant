@@ -26,9 +26,9 @@ remaining known problems are listed under Known limitations and Future work.
 - **Answers only from university documents**, with numbered citations (`[1]`) linked to source
   cards that give the document, page and section and open the PDF at that page. When the
   documents don't cover a question, it says so instead of guessing. Answers are based on the
-  Academic Catalog 2024–2025 (and AUI's scholarship pages), and the UI says so.
+  Academic Catalog 2024–2025 (and AUI's graduate scholarships page), and the UI says so.
 - **Agent with two tools**, chosen per question by the LLM:
-  - `search_documents` — hybrid search (vector + keyword) over the catalog and scholarship pages.
+  - `search_documents` — hybrid search (vector + keyword) over the catalog and scholarship page.
   - `query_courses` — SQL over 660 courses and 526 prerequisite links extracted from the catalog,
     following prerequisite chains recursively.
 - **Checks every answer in code before a student sees it**, showing which tool is running
@@ -92,12 +92,12 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    SRC["AUI public documents<br/>catalog PDF + 2 scholarship pages"]
+    SRC["AUI public documents<br/>catalog PDF + 1 scholarship page"]
     SRC --> LOAD["load<br/>download"]
     LOAD --> CLEAN["clean<br/>PDF / HTML to text"]
     CLEAN --> CHUNK["chunk"]
     CHUNK --> EMBED["embed<br/>multilingual-e5-small, CPU"]
-    EMBED --> DC[("document_chunks<br/>1161 chunks")]
+    EMBED --> DC[("document_chunks<br/>1157 chunks")]
     CLEAN --> EXTRACT["extract courses<br/>from catalog text"]
     EXTRACT --> CT[("courses + prerequisites<br/>660 courses, 526 links")]
 ```
@@ -453,9 +453,10 @@ python -m app.ingestion.courses   # catalog -> courses + prerequisites
 
 `load` keeps a file only if its sha256 is the one in the registry, and follows redirects only to
 the registry's own hosts. On 2026-11-20 the catalog PDF still downloads byte-identical, but aui.ma
-has since changed both scholarship pages (their template, and one breadcrumb line of text), so a
-fresh clone gets the catalog only, and `clean`, which checks every edition before writing any,
-stops on the two missing pages. Registering the pages as they are now means new editions (A2.5).
+has since changed the graduate scholarships page (its template), so a fresh clone gets the
+catalog only, and `clean`, which checks every edition before writing any, stops on the missing
+page. Registering the page as it is now means a new edition (A2.5). The prestigious scholarships
+page left the registry in A2.5, because it names individual students.
 
 **A newer edition of a document** goes into `data/registry.toml` next to the current one, and
 `python -m app.registry sync` adds it as a draft, which nothing searches. Once it's ingested,
@@ -576,7 +577,9 @@ data/             registry.toml (the documents and their URLs); raw/ and process
 
 ## Data
 
-The knowledge base is public AUI documents only (listed with URLs in `data/registry.toml`).
+The knowledge base is public AUI documents only (listed with URLs in `data/registry.toml`). A
+public page that names individual students is left out too: the prestigious scholarships page was
+dropped for that reason (A2.5).
 
 **In the database.** The catalog passages, courses and prerequisites, plus one table for the demo
 limits, `question_log`: when each question was accepted and a keyed hash (HMAC-SHA256) of the

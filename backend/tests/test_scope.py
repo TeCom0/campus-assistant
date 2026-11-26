@@ -45,45 +45,51 @@ def test_todays_registry_gives_todays_text():
     assert scope["prompt_documents"] == (
         "academic policies, course catalog descriptions, scholarship information"
     )
-    assert scope["tool_documents"] == "academic catalog and scholarship pages"
+    # One scholarship page since A2.5 dropped the prestigious one: in the singular.
+    assert scope["tool_documents"] == "academic catalog and scholarship page"
     assert scope["tool_topics"] == (
         "academic policies, course requirements, grading, registration, admissions, "
         "or scholarships/fellowships"
     )
-    assert scope["covers_en"] == "Al Akhawayn University's academic catalog and scholarship pages"
+    assert scope["covers_en"] == "Al Akhawayn University's academic catalog and scholarship page"
     assert scope["covers_fr"] == (
-        "le catalogue académique et les pages de bourses de l'université Al Akhawayn"
+        "le catalogue académique et la page des bourses de l'université Al Akhawayn"
     )
     assert scope["catalog_label"] == "2024–2025"
     assert scope["catalog_card_title"] == "Academic Catalog 2024–2025"
     assert scope["first_screen_documents"] == (
-        "public 2024–2025 Academic Catalog and AUI's scholarship pages"
-    )
-    assert scope["about_documents"] == "2024–2025 Academic Catalog and scholarship pages"
-    assert scope["meta_description"] == (
-        "An unofficial student project: answers about Al Akhawayn University's public "
-        "academic catalog and scholarship pages, in English or French, with their sources."
-    )
-    assert scope["ingestion_documents"] == "catalog PDF + 2 scholarship pages"
-
-
-def test_one_page_left_reads_in_the_singular():
-    # What A2.5 will do: the prestigious scholarships page goes.
-    scope = render_scope(_without(load_registry(), "prestigious_scholarships"))
-    assert scope["tool_documents"] == "academic catalog and scholarship page"
-    assert scope["first_screen_documents"] == (
         "public 2024–2025 Academic Catalog and AUI's scholarship page"
     )
+    assert scope["about_documents"] == "2024–2025 Academic Catalog and scholarship page"
+    assert scope["meta_description"] == (
+        "An unofficial student project: answers about Al Akhawayn University's public "
+        "academic catalog and scholarship page, in English or French, with their sources."
+    )
     assert scope["ingestion_documents"] == "catalog PDF + 1 scholarship page"
+
+
+def test_two_pages_of_a_domain_read_in_the_plural():
+    # As before A2.5, when the prestigious scholarships page was the second one.
+    registry = load_registry()
+    graduate = registry.document_of("graduate_scholarships")
+    second = replace(
+        graduate,
+        id="second_scholarships",
+        editions=(replace(graduate.editions[0], id="second_scholarships"),),
+    )
+    scope = render_scope(Registry((*registry.documents, second)))
+    assert scope["tool_documents"] == "academic catalog and scholarship pages"
+    assert scope["first_screen_documents"] == (
+        "public 2024–2025 Academic Catalog and AUI's scholarship pages"
+    )
+    assert scope["ingestion_documents"] == "catalog PDF + 2 scholarship pages"
     assert scope["covers_fr"] == (
-        "le catalogue académique et la page des bourses de l'université Al Akhawayn"
+        "le catalogue académique et les pages de bourses de l'université Al Akhawayn"
     )
 
 
 def test_the_catalog_alone_needs_no_and():
-    registry = _without(
-        _without(load_registry(), "prestigious_scholarships"), "graduate_scholarships"
-    )
+    registry = _without(load_registry(), "graduate_scholarships")
     scope = render_scope(registry)
     assert scope["prompt_documents"] == "academic policies, course catalog descriptions"
     assert scope["tool_documents"] == "academic catalog"
@@ -121,7 +127,7 @@ def test_the_api_reads_the_json_and_never_the_registry_file(monkeypatch):
         raise AssertionError("load_scope read the registry file")
 
     monkeypatch.setattr(scope_module, "load_registry", no_registry)
-    assert load_scope()["tool_documents"] == "academic catalog and scholarship pages"
+    assert load_scope()["tool_documents"] == "academic catalog and scholarship page"
 
 
 def test_a_document_with_two_editions_is_refused():

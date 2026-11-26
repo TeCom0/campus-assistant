@@ -18,7 +18,7 @@ describe("the text about what the assistant covers", () => {
   it("is right on the first screen", () => {
     const html = renderToStaticMarkup(<EmptyState onAsk={() => {}} />);
     expect(html).toContain(
-      "An AI agent searches the public 2024–2025 Academic Catalog and AUI&#x27;s scholarship pages, looks up",
+      "An AI agent searches the public 2024–2025 Academic Catalog and AUI&#x27;s scholarship page, looks up",
     );
   });
 
@@ -36,7 +36,7 @@ describe("the text about what the assistant covers", () => {
     });
     const html = renderToStaticMarkup(<AboutPage />);
     expect(html).toContain(
-      "An agent decides whether to search the 2024–2025 Academic Catalog and scholarship pages or to look up",
+      "An agent decides whether to search the 2024–2025 Academic Catalog and scholarship page or to look up",
     );
   });
 
@@ -46,7 +46,7 @@ describe("the text about what the assistant covers", () => {
 
   it("is right on the diagram", () => {
     const html = renderToStaticMarkup(<ArchitectureSvg idPrefix="test" />);
-    expect(html).toContain("catalog PDF + 2 scholarship pages → clean → chunk → embed");
+    expect(html).toContain("catalog PDF + 1 scholarship page → clean → chunk → embed");
     expect(html).toContain("a keyword search over the document passages and merges them");
   });
 });

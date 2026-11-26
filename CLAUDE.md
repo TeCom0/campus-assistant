@@ -714,6 +714,21 @@ keyword search, a course lookup, `/editions` or `/sources/{id}`; a failure after
 refusal leaves every edition's row unchanged. 19 mutations caught; three first survived (the UPDATE's status guard, the row
 count check and the CLI's read-back, all unreachable past the checks) and got tests that go past the checks, then were caught.
 
+Sub-step 2 done 2026-11-26: the prestigious document is out of `data/registry.toml` (a comment says why), and `python -m app.scope`
+regenerated both `scope.json` files. Every generated change is "scholarship pages" to "scholarship page" (French "les pages de
+bourses" to "la page des bourses", "2 scholarship pages" to "1 scholarship page"); `prompt_documents` and `tool_topics` are
+unchanged. **The model's input (rule item 2):** the system prompt is byte-identical; the one difference is the
+`search_documents` description, "Search Al Akhawayn University's academic catalog and scholarship pages." becoming "...
+scholarship page.". Pinned as `tests/fixtures/agent_text_a2_5.json`, with a test that it equals the `c907a33` fixture with only
+that word changed. Read by the student, not the model: the gate's scope template, the interface texts and `index.html`'s
+description (copied by hand). `clean` and `chunk` rebuilt `chunks.jsonl` from the registry: 1,157 lines, byte-identical to the
+old 1,161 minus the prestigious page's 4, and both processed texts byte-identical. Tests that used the page as a handy source now
+use explicit settings or the catalog; the 2026-11-07 off-topic replay swaps that run's generated scope words for today's and
+checks only those words differ; a new test keeps the page out of the file; plural wording keeps a test with a second page. Seen,
+not changed: a template a browser saved before the deploy has the old words, so `history.py` no longer recognises it and passes
+it to the model as an ordinary turn (harmless: one past refusal). The dev database still searches the page until sub-step 4
+withdraws it; `data/raw` and `data/processed` keep its local files (gitignored, not read).
+
 ## A2.2 rule
 
 Set 2026-11-06 by Claude, with Youness's go-ahead on A2.2, before any A2.2 code, following the rule of recording a decision rule
@@ -766,8 +781,9 @@ known_hosts).
 
 ## Current status (2026-11-26)
 
-- **A2.5 is in progress**, see "A2.5 rule": sub-step 1 (`python -m app.registry withdraw`) is done; next, sub-step 2, the
-  prestigious document out of the registry file. Nothing is withdrawn on any database yet.
+- **A2.5 is in progress**, see "A2.5 rule": sub-steps 1 (`python -m app.registry withdraw`) and 2 (the prestigious document
+  out of the registry file, scope text and agent-text fixture) are done; next, sub-step 3, `remove_elements`. Nothing is
+  withdrawn on any database yet.
 - **A2.4 (registry-driven ingestion, dry run, scans, draft-only ingest, download hardening) is accepted (2026-11-20), not yet
   deployed: it deploys with A2.5**, see "A2.4 rule". `python -m app.ingestion.ingest <edition> --dry-run` checks an edition
   and gives a verdict; without `--dry-run` it writes a passing draft. One known retrieval miss is left to B3

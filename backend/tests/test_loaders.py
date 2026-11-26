@@ -142,5 +142,6 @@ def test_loaded_text_chunks_to_chunks_jsonl_exactly(loaded_texts):
             settings=settings_for(registry.document_of(edition_id), registry.edition(edition_id)),
         )
     ]
-    assert len(rebuilt) == 1161
+    # 1,141 catalog + 16 graduate; A2.5 step 2 dropped the prestigious page's 4.
+    assert len(rebuilt) == 1157
     assert rebuilt == saved

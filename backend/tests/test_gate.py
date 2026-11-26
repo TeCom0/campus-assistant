@@ -90,8 +90,9 @@ def test_templates_follow_the_detected_language(language, expected):
 
 
 def test_the_scope_template_names_what_is_covered():
-    assert "academic catalog and scholarship pages" in SCOPE_TEMPLATE["en"]
-    assert "le catalogue académique et les pages de bourses" in SCOPE_TEMPLATE["fr"]
+    # One scholarship page since A2.5 dropped the prestigious one.
+    assert "academic catalog and scholarship page," in SCOPE_TEMPLATE["en"]
+    assert "le catalogue académique et la page des bourses" in SCOPE_TEMPLATE["fr"]
 
 
 # --- On saved answers: rule item 1 in CLAUDE.md ---------------------------------------

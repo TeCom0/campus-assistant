@@ -58,21 +58,7 @@ time_sensitive = true
   source_url = "https://aui.ma/admission-aid/graduates/scholarships"
   sha256 = "6578c666ce98c7cb4130383b6f560c1f62baf09ecb15b1f8948b70cef601ee94"
 
-[[document]]
-id = "prestigious_scholarships"
-title = { en = "Prestigious Scholarships", fr = "Bourses prestigieuses" }
-domain = "scholarships"
-# UNSURE: AUI to confirm (Q4)
-audience = "all"
-visibility = "public"
-time_sensitive = false
-
-  [[document.edition]]
-  id = "prestigious_scholarships"
-  label = "retrieved 2026-09-29"
-  card_title = "Prestigious Scholarships (AUI website)"
-  retrieved_at = "2026-09-29"
-  language = "en"
-  format = "html"
-  source_url = "https://aui.ma/prestigious-scholarship"
-  sha256 = "92cb29f00b38021793b3f4ad94a8a0d2ffe7ff817079974e8fb0ce537cafa99a"
+# The prestigious scholarships page (https://aui.ma/prestigious-scholarship) was dropped in
+# A2.5: it names individual students (docs/architecture.md, D5 and AG-11). This file lists
+# what a fresh install builds; the edition stays in the database, withdrawn
+# (`python -m app.registry withdraw`), and its entry is in git history.

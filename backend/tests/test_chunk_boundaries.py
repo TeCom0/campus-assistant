@@ -11,13 +11,17 @@ them and the 10th triggers the cut. The last tests run on the real catalog.
 
 from app.ingestion.chunk import (
     MAX_CHUNK_CHARS,
+    PLAIN_RULES,
     PROCESSED_DIR,
+    ChunkSettings,
     _split_into_lines,
     _split_into_pages,
     chunk_text,
 )
 
-SOURCE = "prestigious_scholarships"  # general level: no "Section:" line on synthetic text
+SOURCE = "test_page"
+# A plain page at the general level: no "Section:" line on synthetic text.
+PLAIN = ChunkSettings(starting_level="general", language="en", rules=PLAIN_RULES)
 CATALOG = "academic_catalog_2024_2025"
 
 
@@ -33,7 +37,7 @@ def _lines_of(chunk) -> list[str]:
 
 def test_a_full_chunk_ends_at_its_last_sentence_end_and_the_unfinished_sentence_moves_on():
     lines = [_line(i, ".") for i in range(6)] + [_line(6), _line(7), _line(8), _line(9, ".")]
-    first, second = chunk_text(SOURCE, "\n".join(lines), "sentences")
+    first, second = chunk_text(SOURCE, "\n".join(lines), "sentences", PLAIN)
 
     assert _lines_of(first) == lines[:6]  # ends at line 5's period, not mid-sentence
     # Overlap: line 5, the whole last sentence (110 <= 150 chars); then the
@@ -43,13 +47,13 @@ def test_a_full_chunk_ends_at_its_last_sentence_end_and_the_unfinished_sentence_
 
 def test_a_sentence_end_in_the_first_half_is_not_used_as_the_cut():
     lines = [_line(0, ".")] + [_line(i) for i in range(1, 10)]
-    first = chunk_text(SOURCE, "\n".join(lines), "sentences")[0]
+    first = chunk_text(SOURCE, "\n".join(lines), "sentences", PLAIN)[0]
     assert _lines_of(first) == lines[:9]  # cut by size, as before
 
 
 def test_without_sentence_ends_the_overlap_is_the_last_line_as_before():
     lines = [_line(i) for i in range(10)]  # a table: no punctuation
-    first, second = chunk_text(SOURCE, "\n".join(lines), "sentences")
+    first, second = chunk_text(SOURCE, "\n".join(lines), "sentences", PLAIN)
 
     assert _lines_of(first) == lines[:9]
     assert _lines_of(second) == lines[8:]  # one line of overlap (110 <= 150 < 220)
@@ -58,7 +62,7 @@ def test_without_sentence_ends_the_overlap_is_the_last_line_as_before():
 def test_no_overlap_needed_when_the_cut_falls_on_a_sentence_end_with_long_sentences():
     # Every sentence spans two lines (220 chars > the 150-char overlap window).
     lines = [_line(i, "." if i % 2 else "") for i in range(12)]
-    chunks = chunk_text(SOURCE, "\n".join(lines), "sentences")
+    chunks = chunk_text(SOURCE, "\n".join(lines), "sentences", PLAIN)
 
     assert _lines_of(chunks[0])[-1].endswith(".")
     assert _lines_of(chunks[1])[0] == lines[len(_lines_of(chunks[0]))]  # starts a sentence
@@ -95,7 +99,7 @@ def test_every_catalog_line_is_in_a_chunk_and_no_chunk_is_over_budget():
 
 def test_the_default_lines_mode_cuts_by_size_and_overlaps_by_lines():
     lines = [_line(i, ".") for i in range(6)] + [_line(6), _line(7), _line(8), _line(9, ".")]
-    first, second = chunk_text(SOURCE, "\n".join(lines))  # default: "lines"
+    first, second = chunk_text(SOURCE, "\n".join(lines), settings=PLAIN)  # default: "lines"
 
     assert _lines_of(first) == lines[:9]  # full, although line 5 ends a sentence
     assert _lines_of(second) == lines[8:]  # the last line carried over (110 <= 150 < 220)
